@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Re:View – 영상 분석 학습</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--tx:#1b2430;--mu:#657083;--bd:#e2e7ef;--pr:#2563eb;--pr2:#e8f0fe;--ok:#16a34a;--no:#dc2626;--wn:#b45309;--wnb:#fef3c7;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1420;--card:#171f2e;--tx:#e8edf5;--mu:#9aa6b8;--bd:#2a3447;--pr:#6ea0ff;--pr2:#1d2b4a;--ok:#4ade80;--no:#f87171;--wn:#fbbf24;--wnb:#3a2f12;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1420;--card:#171f2e;--tx:#e8edf5;--mu:#9aa6b8;--bd:#2a3447;--pr:#6ea0ff;--pr2:#1d2b4a;--ok:#4ade80;--no:#f87171;--wn:#fbbf24;--wnb:#3a2f12;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.65 "Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.w{max-width:960px;margin:0 auto;padding:0 16px 40px}
+header{padding:26px 0 8px}
+.logo{font-size:30px;font-weight:700;color:var(--pr);letter-spacing:-.5px;margin:0}
+.sub{color:var(--mu);margin:2px 0 0}
+.demo{background:var(--wnb);color:var(--wn);border-radius:12px;padding:10px 14px;margin:14px 0 0;font-size:13px}
+nav{display:flex;gap:6px;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:6px;margin:14px 0 18px}
+nav button{flex:1;border:0;background:none;color:var(--mu);font:inherit;font-weight:500;padding:10px 4px;border-radius:11px;cursor:pointer}
+nav button[aria-selected=true]{background:var(--pr);color:#fff}
+.pane{display:none}.pane.on{display:block;animation:f .25s}
+@keyframes f{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.pane.on{animation:none}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:18px;margin-bottom:14px}
+h3{margin:0 0 10px;font-size:17px}
+.mu{color:var(--mu)}.sm{font-size:13px}
+label.l{display:block;font-weight:500;margin:10px 0 4px;font-size:14px}
+input,textarea,select{width:100%;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}
+input[type=radio]{width:auto}
+textarea{min-height:110px;resize:vertical}
+:focus-visible{outline:2px solid var(--pr);outline-offset:2px}
+.btn{background:var(--pr);color:#fff;border:0;border-radius:12px;padding:10px 18px;font:inherit;font-weight:500;cursor:pointer}
+.btn.g{background:var(--pr2);color:var(--pr)}.btn.s{padding:6px 12px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--pr2);color:var(--pr);font-size:12px;margin:2px 4px 2px 0}
+.chip.ok{color:var(--ok)}.chip.no{color:var(--no)}.chip.wn{background:var(--wnb);color:var(--wn)}
+.vt{font-weight:700;font-size:16px;margin:0 0 4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:620px){.two{grid-template-columns:1fr}}
+.box{background:var(--bg);border-radius:12px;padding:10px 14px;font-size:13px}
+.box ul{margin:4px 0 0;padding-left:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px 16px}
+.kpi b{display:block;font-size:26px;color:var(--pr)}
+.opt{display:block;padding:9px 12px;border:1px solid var(--bd);border-radius:12px;margin:6px 0;cursor:pointer}
+.opt.ok{border-color:var(--ok)}.opt.no{border-color:var(--no)}
+.cv{position:relative;height:260px}
+.score{font-size:34px;font-weight:700;color:var(--pr)}
+summary{cursor:pointer;font-weight:500}
+ol,ul{margin:6px 0;padding-left:20px}
+footer{margin-top:10px}
+</style>
+</head>
+<body>
+<div class="w">
+<header>
+  <h1 class="logo">Re:View</h1>
+  <p class="sub">보고 지나친 영상을 요약과 퀴즈로 복습하는 학습 서비스</p>
+  <div class="demo" id="mode"><b>데모 모드</b> – 실제 AI가 연결되어 있지 않습니다. 영상 링크만으로는 자막을 가져올 수 없어, 직접 붙여 넣은 제목·설명·자막을 규칙 기반으로 처리합니다. 자막이 없으면 분류만 제공하고 요약·퀴즈는 만들지 않습니다.</div>
+</header>
+<div id="ubar" class="sm mu" style="text-align:right;margin-top:6px"></div>
+<div id="auth" class="card" hidden><h3>로그인</h3><p class="mu sm" style="margin:0 0 8px">아이디와 비밀번호만 사용합니다. 이메일은 받지 않아요.</p>
+<label class="l" for="au">아이디 (영문 소문자·숫자·_ 3~20자)</label><input id="au" autocomplete="username">
+<label class="l" for="ap">비밀번호 (8자 이상)</label><input id="ap" type="password" autocomplete="current-password">
+<div class="row"><button class="btn" onclick="auth('login')">로그인</button><button class="btn g" onclick="auth('signup')">회원가입</button></div><p id="aerr" class="sm" style="color:var(--no);margin:8px 0 0"></p></div>
+<div id="app">
+<nav role="tablist">
+  <button role="tab" id="t-reg" aria-selected="true" onclick="tab('reg')">링크 등록</button>
+  <button role="tab" id="t-quiz" aria-selected="false" onclick="tab('quiz')">퀴즈</button>
+  <button role="tab" id="t-stats" aria-selected="false" onclick="tab('stats')">통계</button>
+</nav>
+
+<section class="pane on" id="p-reg">
+  <div class="card">
+    <h3>영상 등록</h3>
+    <label class="l" for="url">영상 링크 (YouTube, Shorts 등)</label>
+    <input id="url" type="url" placeholder="https://www.youtube.com/watch?v=...">
+    <details style="margin-top:10px" id="more"><summary>제목·설명·자막 직접 입력 (분석 품질 결정)</summary>
+      <label class="l" for="ttl">제목</label><input id="ttl">
+      <label class="l" for="dsc">설명</label><input id="dsc">
+      <label class="l" for="txt">자막 / 대본</label><textarea id="txt" placeholder="자막이나 대본을 붙여 넣으면 요약과 퀴즈가 생성됩니다."></textarea>
+    </details>
+    <div class="row"><button class="btn" onclick="addVideo()">영상 분석하기</button><button class="btn g" onclick="sample()">테스트 샘플 채우기</button></div>
+    <p id="msg" class="sm" style="color:var(--no);margin:8px 0 0"></p>
+  </div>
+  <div id="list"></div>
+  <details class="card"><summary>현재 작동하는 기능 / 서버 배포 후 작동</summary>
+    <div class="two" style="margin-top:10px">
+      <div class="box"><b>작동</b><ul><li>링크 형식 검사, 목록 관리, 삭제</li><li>자막 기반 추출 요약·키워드·분류</li><li>OX·객관식·단답형 생성과 채점, 오답 복습</li><li>통계 그래프, 새로고침 후 저장</li></ul></div>
+      <div class="box"><b>서버 배포 후 작동</b><ul><li>제목·자막 자동 수집 (/api/meta)</li><li>실제 AI 요약·퀴즈 (/api/analyze)</li><li>로그인·계정별 기록 저장 (Neon DB)</li></ul></div>
+    </div>
+  </details>
+</section>
+
+<section class="pane" id="p-quiz"><div id="quiz"></div></section>
+
+<section class="pane" id="p-stats">
+  <div class="grid" id="kpi"></div>
+  <div class="card"><h3>관심 분야별 영상 분포</h3><div class="two"><div class="cv"><canvas id="c1"></canvas></div><ul id="catList" style="align-self:center"></ul></div></div>
+  <div class="card"><h3>퀴즈 점수 변화</h3><div class="cv"><canvas id="c2"></canvas></div></div>
+  <div class="card"><h3>최근 학습 기록</h3><ul id="recent"></ul></div>
+  <p id="chartMsg" class="mu sm" hidden>차트 라이브러리를 불러오지 못해 그래프를 표시할 수 없습니다.</p>
+</section>
+</div>
+<footer class="mu sm" id="foot">데이터는 이 브라우저(localStorage)에만 저장되며 등록한 영상과 풀이한 퀴즈만 통계에 반영됩니다.</footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+const KEY="review.v1",$=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let S={videos:[],records:[]},Q=null,pre=null,ch1,ch2;
+try{const r=localStorage.getItem(KEY);if(r)S=JSON.parse(r)}catch(e){}
+let SRV={ok:false,db:false},pt,USER=null;
+const save=()=>{if(USER){clearTimeout(pt);pt=setTimeout(push,600)}else{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}};
+async function push(){try{const r=await fetch("/api/data",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(S)});
+  if(r.status===401){USER=null;gate();return}setU(r.ok?"저장됨":"저장 실패")}catch(e){setU("저장 실패")}}
+function setU(m){$("#ubar").innerHTML=USER?esc(USER)+" 님 · "+(m||"")+' <button class="btn s g" onclick="logout()">로그아웃</button>':""}
+function gate(){const need=SRV.db&&!USER;$("#auth").hidden=!need;$("#app").hidden=need;setU("");
+  $("#foot").textContent=USER?"기록은 내 계정(서버 DB)에 저장됩니다.":"데이터는 이 브라우저(localStorage)에만 저장되며 등록한 영상과 풀이한 퀴즈만 통계에 반영됩니다."}
+async function enter(u){USER=u;Q=null;
+  try{const r=await fetch("/api/data"),d=r.ok?await r.json():null;S=d&&d.videos?d:{videos:[],records:[]}}catch(e){S={videos:[],records:[]}}
+  S.videos.forEach(v=>{if(v.status==="analyzing"){v.status="failed";v.reason="분석이 중단되었습니다. 삭제 후 다시 등록해 주세요."}});
+  gate();setU("불러옴");tab("reg")}
+async function auth(action){const e=$("#aerr");e.textContent="";
+  try{const r=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,username:$("#au").value,password:$("#ap").value})}),j=await r.json();
+    if(!r.ok){e.textContent=j.error||"실패했습니다.";return}$("#ap").value="";enter(j.user)}catch(x){e.textContent="서버에 연결할 수 없습니다."}}
+async function logout(){try{await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})})}catch(e){}
+  USER=null;S={videos:[],records:[]};Q=null;gate();$("#au").value=""}
+async function getMeta(url){try{const r=await fetch("/api/meta?url="+encodeURIComponent(url));return r.ok?await r.json():null}catch(e){return null}}
+
+/* ===== AI 연결 지점 =====
+   지금은 demo(규칙 기반). 실제 AI는 서버(/api/analyze)에서 호출하고
+   API 키는 서버 환경변수에만 둡니다. 반환 형식만 맞추면 화면은 그대로 동작합니다.
+   {category, topic, summary[], keywords[], limited, can[], cannot[], quiz[{t,q,a,opts?,why}]} */
+const AI={mode:"demo",async analyze(inp){
+  if(SRV.ok){const r=await fetch("/api/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(inp)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"AI 호출 오류");return j}
+  await new Promise(r=>setTimeout(r,700));
+  return demoAnalyze(inp);
+  // 실제 연결 예: const r=await fetch("/api/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(inp)});return r.json();
+}};
+
+const CATS={"과학·기술":"과학 기술 ai 인공지능 코딩 프로그래밍 우주 물리 화학 생물 광합성 식물 세포 컴퓨터 로봇 실험 에너지 데이터".split(" "),
+"경제·금융":"경제 금융 주식 투자 은행 환율 금리 물가 창업 부동산 비트코인".split(" "),
+"역사·사회":"역사 사회 정치 전쟁 문화 시대 조선 세계사 지리 환경".split(" "),
+"언어·문학":"영어 문법 단어 한국어 문학 소설 작가 독서 글쓰기".split(" "),
+"수학":"수학 방정식 함수 확률 통계 미적분 기하 증명".split(" "),
+"예술·음악":"음악 미술 그림 영화 디자인 악기 노래 작곡 사진".split(" "),
+"건강·운동":"건강 운동 다이어트 영양 수면 근육 스트레칭 의학".split(" "),
+"게임·엔터":"게임 예능 웹툰 아이돌 챌린지 먹방 브이로그".split(" ")};
+function classify(t){t=t.toLowerCase();let b="미분류",m=0;
+  for(const c in CATS){const n=CATS[c].reduce((a,w)=>a+(t.split(w).length-1),0);if(n>m){m=n;b=c}}return b}
+
+const STOP=new Set(["그리고","하지만","그래서","이것","그것","때문","이런","저런","정말","매우","우리","여기","거기","다음","오늘"]);
+const JOSA=/(으로|에서|에게|까지|부터|처럼|보다|이다|입니다|합니다|하는|하고|라고|에는|에도|은|는|이|가|을|를|의|에|로|와|과|도|만)$/;
+const toks=s=>s.replace(/[^\p{L}\p{N}\s]/gu," ").split(/\s+/).filter(Boolean);
+const stem=t=>{const r=t.replace(JOSA,"");return r.length>=2?r:t};
+const sents=t=>t.split(/(?<=[.!?。])\s+|\n+/).map(s=>s.trim()).filter(s=>s.length>=12);
+const norm=s=>s.replace(/\s/g,"").toLowerCase();
+function kw(text){const f={};
+  toks(text).forEach(t=>{const s=stem(t);if(s.length<2||STOP.has(s)||/다$/.test(s)||/^\d+$/.test(s))return;f[s]=(f[s]||0)+1});
+  const a=Object.entries(f).sort((x,y)=>y[1]-x[1]||y[0].length-x[0].length);
+  let k=a.filter(e=>e[1]>=2);
+  if(k.length<4)k=k.concat(a.filter(e=>e[1]<2&&e[0].length>=3&&!/[해한된인며서고면]$/.test(e[0])).slice(0,4-k.length));
+  return{list:k.slice(0,6).map(e=>e[0]),f}}
+
+function demoAnalyze({title,desc,text}){
+  const cat=classify([title,desc,text].join(" ")),can=["링크 형식 확인"],cannot=[];
+  title?can.push("제목 기반 분류"):cannot.push("제목 (자동 수집은 서버 연결 필요)");
+  desc?can.push("설명 기반 분류"):cannot.push("영상 설명");
+  if(text.trim().length<60){
+    cannot.push("자막/대본 기반 요약","퀴즈 생성");
+    return{category:cat,topic:title||"알 수 없음",summary:[],keywords:[],limited:true,can,cannot,quiz:[]}}
+  can.push("자막 기반 요약","키워드 추출","퀴즈 생성");
+  const ss=sents(text),{list:K,f}=kw(text);
+  const sc=s=>toks(s).reduce((a,t)=>a+(f[stem(t)]||0),0)/Math.sqrt(s.length);
+  const top=ss.map((s,i)=>({s,i,v:sc(s)})).sort((a,b)=>b.v-a.v);
+  const summary=top.slice(0,3).sort((a,b)=>a.i-b.i).map(o=>o.s);
+  return{category:cat,topic:K.slice(0,3).join(" · ")||title,summary,keywords:K,limited:false,can,cannot,quiz:mkQuiz(top,K)}}
+
+function mkQuiz(top,K){
+  const pick=top.filter(o=>K.some(k=>o.s.includes(k))).slice(0,6),pat=["ox","mc","sa","ox","mc","sa"],out=[];let tr=true;
+  pick.forEach((o,n)=>{
+    const ks=K.filter(k=>o.s.includes(k)),k=ks[0],others=K.filter(x=>!o.s.includes(x)),why="영상 내용 근거: “"+o.s+"”",bl=o.s.replace(k,"____");
+    let t=pat[n];if(t==="mc"&&!others.length)t="sa";
+    if(t==="ox"){
+      if(tr||!others.length)out.push({t:"ox",q:o.s,a:"O",why});else out.push({t:"ox",q:o.s.replace(k,others[0]),a:"X",why});
+      tr=!tr}
+    else if(t==="mc")out.push({t:"mc",q:"빈칸에 들어갈 말은? "+bl,a:k,opts:[k].concat(others.slice(0,3)).sort(()=>Math.random()-.5),why});
+    else out.push({t:"sa",q:"빈칸에 들어갈 말을 쓰세요: "+bl,a:k,why})});
+  return out}
+const okA=(q,u)=>q.t==="sa"?(norm(u)===norm(q.a)||norm(stem(u))===norm(q.a)):u===q.a;
+
+/* ===== 링크 등록 ===== */
+function parseUrl(u){try{const x=new URL(u.trim()),h=x.hostname.replace(/^www\.|^m\./,"");let id=null,p="";
+  if(h==="youtu.be"){id=x.pathname.slice(1);p="YouTube"}
+  else if(h==="youtube.com"){if(x.pathname.startsWith("/shorts/")){id=x.pathname.split("/")[2];p="YouTube Shorts"}else{id=x.searchParams.get("v");p="YouTube"}}
+  else if(h==="tiktok.com"||h==="instagram.com"){id=x.pathname.length>2?x.pathname:null;p=h==="tiktok.com"?"TikTok":"Instagram Reels"}
+  return id&&id.length>=2?{id,p}:null}catch(e){return null}}
+
+function sample(){
+  $("#url").value="https://youtu.be/TEST_SAMPLE_01";$("#ttl").value="10분 과학: 광합성의 원리";$("#dsc").value="식물이 빛으로 양분을 만드는 과정";
+  $("#txt").value="광합성은 식물이 빛 에너지를 이용해 포도당을 만드는 과정이다. 광합성은 식물 세포 안의 엽록체에서 일어난다. 엽록체에는 엽록소가 들어 있어 빛을 흡수한다. 식물은 뿌리에서 흡수한 물과 공기 중의 이산화탄소를 원료로 사용한다. 광합성의 결과로 포도당과 산소가 만들어진다. 만들어진 포도당은 식물이 자라는 데 필요한 에너지원으로 쓰인다. 산소는 공기 중으로 방출되어 동물의 호흡에 이용된다.";
+  $("#more").open=true}
+
+async function addVideo(){
+  const url=$("#url").value.trim(),m=$("#msg");m.textContent="";
+  if(!url){m.textContent="영상 링크를 입력해 주세요.";return}
+  const p=parseUrl(url);
+  if(p&&S.videos.some(v=>v.key===p.id)){m.textContent="이미 등록된 영상입니다.";return}
+  const v={id:"v"+Date.now(),url,key:p?p.id:null,platform:p?p.p:"알 수 없음",title:$("#ttl").value.trim()||"제목 미입력",
+    test:!!(p&&/^TEST_/.test(p.id)),at:Date.now(),status:"analyzing"};
+  S.videos.push(v);
+  if(!p){v.status="failed";v.reason="지원하지 않는 링크 형식입니다. YouTube(youtu.be, youtube.com, Shorts) 링크를 입력해 주세요."}
+  save();renderList();
+  if(p){const inp={url,title:$("#ttl").value.trim(),desc:$("#dsc").value.trim(),text:$("#txt").value};
+    if(SRV.ok&&(!inp.title||!inp.text.trim())){const m2=await getMeta(url);
+      if(m2){inp.title=inp.title||m2.title||"";inp.desc=inp.desc||m2.desc||"";if(!inp.text.trim())inp.text=m2.transcript||"";if(m2.title&&v.title==="제목 미입력")v.title=m2.title}}
+    try{v.res=await AI.analyze(inp);v.quiz=v.res.quiz;delete v.res.quiz;v.status="done"}
+    catch(e){v.status="failed";v.reason=e.message||"분석 중 오류가 발생했습니다."}
+    save();renderList()}
+  ["url","ttl","dsc","txt"].forEach(i=>$("#"+i).value="")}
+
+function renderList(){
+  const el=$("#list");
+  if(!S.videos.length){el.innerHTML='<div class="card mu">아직 등록한 영상이 없어요. 링크를 등록하면 여기에 분석 결과가 표시됩니다.</div>';return}
+  el.innerHTML=S.videos.slice().reverse().map(v=>{
+    const st={analyzing:["분석 중","wn"],done:["분석 완료","ok"],failed:["분석 불가","no"]}[v.status],a=v.res;let b="";
+    if(v.status==="failed")b='<p class="mu sm">'+esc(v.reason)+"</p>";
+    if(v.status==="analyzing")b='<p class="mu sm">분석하는 중입니다…</p>';
+    if(a){
+      b='<p class="sm mu" style="margin:0">주요 주제</p><p style="margin:0 0 6px">'+esc(a.topic)+'</p><span class="chip">'+esc(a.category)+"</span>"+
+      (a.limited?'<span class="chip wn">제한적 분석: 자막 없음</span>':"")+
+      (a.summary.length?'<p class="sm mu" style="margin:8px 0 0">핵심 내용 요약 (자막 문장 발췌)</p><ol>'+a.summary.map(s=>"<li>"+esc(s)+"</li>").join("")+"</ol>":"")+
+      (a.keywords.length?"<p>"+a.keywords.map(k=>'<span class="chip">#'+esc(k)+"</span>").join("")+"</p>":"")+
+      '<div class="two"><div class="box"><b>분석 가능한 정보</b><ul>'+a.can.map(x=>"<li>"+esc(x)+"</li>").join("")+'</ul></div><div class="box"><b>분석 불가능한 정보</b><ul>'+(a.cannot.length?a.cannot.map(x=>"<li>"+esc(x)+"</li>").join(""):"<li>없음</li>")+"</ul></div></div>"}
+    return '<div class="card"><p class="vt">'+esc(v.title)+'</p><span class="chip '+st[1]+'">'+st[0]+'</span><span class="chip">'+esc(v.platform)+"</span>"+(v.test?'<span class="chip wn">테스트 샘플</span>':"")+b+
+      '<div class="row">'+(v.quiz&&v.quiz.length?'<button class="btn s" onclick="go(\''+v.id+'\')">퀴즈 풀기</button>':"")+'<button class="btn s g" onclick="del(\''+v.id+'\')">삭제</button></div></div>'}).join("")}
+
+function del(id){S.videos=S.videos.filter(v=>v.id!==id);S.records=S.records.filter(r=>r.vid!==id);save();renderList()}
+function go(id){pre=id;Q=null;tab("quiz")}
+
+/* ===== 퀴즈 ===== */
+function startQuiz(id,review){
+  const v=S.videos.find(x=>x.id===id);if(!v||!v.quiz||!v.quiz.length)return;
+  const items=review?Q.items.filter((_,i)=>!Q.res[i]):v.quiz;
+  Q={vid:id,title:v.title,items,graded:false,u:[],res:[],review:!!review};renderQuiz()}
+function grade(){
+  Q.u=Q.items.map((q,i)=>{if(q.t==="sa")return($('[name=q'+i+']').value||"").trim();const c=$('[name=q'+i+']:checked');return c?c.value:""});
+  Q.res=Q.items.map((q,i)=>okA(q,Q.u[i]));Q.graded=true;
+  if(!Q.review){S.records.push({vid:Q.vid,title:Q.title,score:Q.res.filter(Boolean).length,total:Q.items.length,at:Date.now()});save()}
+  renderQuiz();window.scrollTo({top:0})}
+function qHTML(q,i){
+  const g=Q.graded,u=Q.u[i],lab={ox:"OX",mc:"객관식",sa:"단답형"}[q.t];let b;
+  if(q.t==="sa")b='<input name="q'+i+'" placeholder="정답 입력" value="'+esc(u||"")+'" '+(g?"disabled":"")+">";
+  else b=(q.t==="ox"?["O","X"]:q.opts).map(o=>'<label class="opt '+(g?(o===q.a?"ok":o===u?"no":""):"")+'"><input type="radio" name="q'+i+'" value="'+esc(o)+'" '+(o===u?"checked":"")+" "+(g?"disabled":"")+"> "+esc(o)+"</label>").join("");
+  return '<div class="card"><span class="chip">'+lab+"</span>"+(g?'<span class="chip '+(Q.res[i]?"ok":"no")+'">'+(Q.res[i]?"정답":"오답")+"</span>":"")+
+    "<p><b>"+(i+1)+".</b> "+(q.t==="ox"?"다음 문장이 영상 내용과 맞으면 O, 틀리면 X:<br>":"")+esc(q.q)+"</p>"+b+(g?'<p class="mu sm">정답: '+esc(q.a)+"<br>"+esc(q.why)+"</p>":"")+"</div>"}
+function renderQuiz(){
+  const el=$("#quiz");
+  if(!Q){
+    const vs=S.videos.filter(v=>v.status==="done"&&v.quiz&&v.quiz.length);
+    el.innerHTML=vs.length?'<div class="card"><h3>퀴즈를 풀 영상 선택</h3><select id="qsel" aria-label="영상 선택">'+vs.map(v=>'<option value="'+v.id+'" '+(v.id===pre?"selected":"")+">"+esc(v.title)+" ("+v.quiz.length+"문항)</option>").join("")+'</select><p class="mu sm">문제는 영상 자막 문장에서 규칙 기반으로 만들어집니다 (데모).</p><div class="row"><button class="btn" onclick="startQuiz($(\'#qsel\').value)">퀴즈 시작</button></div></div>':
+    '<div class="card mu">퀴즈를 풀 수 있는 영상이 없어요. 링크 등록 탭에서 자막이나 대본을 함께 넣어 분석하면 퀴즈가 만들어집니다.</div>';return}
+  const sc=Q.res.filter(Boolean).length;
+  el.innerHTML='<div class="card"><p class="vt">'+esc(Q.title)+(Q.review?" · 오답 복습":"")+"</p>"+(Q.graded?'<span class="score">'+sc+" / "+Q.items.length+'</span> <span class="mu">점 (정답률 '+Math.round(sc/Q.items.length*100)+"%)</span>"+(Q.review?'<p class="mu sm">복습 결과는 통계에 반영되지 않습니다.</p>':""):'<p class="mu sm" style="margin:0">모든 문제에 답한 뒤 제출하세요.</p>')+"</div>"+
+    Q.items.map(qHTML).join("")+
+    '<div class="row">'+(Q.graded?(sc<Q.items.length?'<button class="btn" onclick="startQuiz(Q.vid,true)">틀린 문제 복습</button>':"")+'<button class="btn g" onclick="startQuiz(Q.vid)">처음부터 다시</button><button class="btn g" onclick="Q=null;renderQuiz()">영상 선택으로</button>':'<button class="btn" onclick="grade()">정답 제출</button>')+"</div>"}
+
+/* ===== 통계 ===== */
+const PAL=["#2563eb","#60a5fa","#1e3a8a","#38bdf8","#818cf8","#0ea5e9","#93c5fd","#64748b"];
+function renderStats(){
+  const vs=S.videos.filter(v=>v.status==="done"),rc=S.records,cnt={};
+  vs.forEach(v=>{cnt[v.res.category]=(cnt[v.res.category]||0)+1});
+  const names=Object.keys(cnt),tot=vs.length,learned=new Set(rc.map(r=>r.vid)).size;
+  const ts=rc.reduce((a,r)=>a+r.score,0),tt=rc.reduce((a,r)=>a+r.total,0);
+  $("#kpi").innerHTML=[["등록한 영상",vs.length+"개"],["학습한 영상",learned+"개"],["평균 정답률",tt?Math.round(ts/tt*100)+"%":"-"],["푼 퀴즈",rc.length+"회"]].map(k=>'<div class="kpi"><span class="mu sm">'+k[0]+"</span><b>"+k[1]+"</b></div>").join("");
+  $("#catList").innerHTML=names.length?names.map(n=>"<li>"+esc(n)+" – "+cnt[n]+"개 ("+Math.round(cnt[n]/tot*100)+"%)</li>").join(""):'<li class="mu">분석 완료된 영상이 없습니다.</li>';
+  $("#recent").innerHTML=rc.length?rc.slice(-8).reverse().map(r=>"<li>"+new Date(r.at).toLocaleDateString("ko-KR")+" · "+esc(r.title)+" – "+r.score+"/"+r.total+"</li>").join(""):'<li class="mu">아직 푼 퀴즈가 없습니다.</li>';
+  if(typeof Chart==="undefined"){$("#chartMsg").hidden=false;return}
+  const cs=getComputedStyle(document.body);Chart.defaults.color=cs.color;Chart.defaults.font.family=cs.fontFamily;
+  if(ch1)ch1.destroy();if(ch2)ch2.destroy();
+  ch1=new Chart($("#c1"),{type:"doughnut",data:{labels:names,datasets:[{data:names.map(n=>cnt[n]),backgroundColor:PAL,borderWidth:0}]},options:{maintainAspectRatio:false,plugins:{legend:{position:"bottom"}}}});
+  ch2=new Chart($("#c2"),{type:"line",data:{labels:rc.map((_,i)=>(i+1)+"회"),datasets:[{label:"정답률(%)",data:rc.map(r=>Math.round(r.score/r.total*100)),borderColor:PAL[0],backgroundColor:PAL[1],tension:.3}]},options:{maintainAspectRatio:false,scales:{y:{min:0,max:100}}}})}
+
+function tab(n){
+  ["reg","quiz","stats"].forEach(k=>{$("#p-"+k).classList.toggle("on",k===n);$("#t-"+k).setAttribute("aria-selected",k===n)});
+  if(n==="quiz")renderQuiz();if(n==="stats")renderStats();if(n==="reg")renderList()}
+S.videos.forEach(v=>{if(v.status==="analyzing"){v.status="failed";v.reason="분석이 중단되었습니다. 삭제 후 다시 등록해 주세요."}});
+renderList();
+(async()=>{try{const r=await fetch("/api/health");if(!r.ok)return;const h=await r.json();SRV={ok:!!h.ai,db:!!h.db};const m=$("#mode");
+  if(h.ai){m.innerHTML="<b>AI 연결됨</b> – 링크에서 제목·자막을 가져오고 AI가 요약과 퀴즈를 만듭니다. 자막을 가져오지 못하면 분류만 제공합니다.";m.style.cssText="background:var(--pr2);color:var(--pr)"}
+  else m.innerHTML="<b>데모 모드</b> – 서버는 연결됐지만 AI API 키가 없습니다. 환경변수(ANTHROPIC_API_KEY)를 확인하세요.";
+  if(h.db){const a=await fetch("/api/auth").then(x=>x.json()).catch(()=>({}));if(a.user)await enter(a.user);else gate()}}catch(e){}})();
+</script>
+</body>
+</html>
