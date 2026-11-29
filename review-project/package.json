@@ -1,0 +1,7 @@
+{
+  "name": "review",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": { "dev": "vercel dev" },
+  "dependencies": { "youtube-transcript": "^1.2.1" }
+}
