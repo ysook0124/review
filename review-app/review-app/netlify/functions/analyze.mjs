@@ -41,9 +41,10 @@ const SCHEMA = {
 };
 const gErr = (st, m) =>
   st === 429 || /quota|rate/i.test(m) ? "Gemini 사용량 한도를 초과했습니다. 잠시 후 다시 시도하세요."
+  : /ACCESS_TOKEN_TYPE_UNSUPPORTED/i.test(m) ? "Gemini가 이 키를 받아 주지 않았어요. 관리자가 AI Studio에서 키를 새로 만들어 다시 입력해 보세요."
   : /api key/i.test(m) ? "Gemini API 키가 올바르지 않습니다. 관리자가 키를 다시 입력해야 합니다."
   : st === 403 ? "Gemini 키 권한 문제이거나 접근할 수 없는 영상입니다."
-  : "영상을 분석하지 못했습니다. 공개 영상인지, 연령·지역 제한이 없는지 확인하세요.";
+  : "영상을 분석하지 못했습니다. 공개 영상인지, 연령·지역 제한이 없는지 확인하세요." + (m ? ` (Google: ${m.slice(0, 80)})` : "");
 
 async function runGemini(key, yt, ms) {
   const model = env("GEMINI_MODEL") || "gemini-3.6-flash";
@@ -140,7 +141,7 @@ export default async (req) => {
     try { res = await runClaude(claude, title, yt); engine = "claude"; }
     catch (e) { return err(why || e.message); }
   }
-  return Response.json(shape(res.a, title, engine));
+  return Response.json({ ...shape(res.a, title, engine), fallback: engine === "claude" && why ? why : "" });
 };
 
 export const config = { path: "/api/analyze" };

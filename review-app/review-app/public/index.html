@@ -51,6 +51,14 @@ textarea{min-height:110px;resize:vertical}
 summary{cursor:pointer;font-weight:500}
 ol,ul{margin:6px 0;padding-left:20px}
 footer{margin-top:10px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);max-width:min(92vw,520px);background:var(--card);color:var(--tx);border:1px solid var(--bd);border-left:4px solid var(--pr);border-radius:12px;padding:10px 16px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:.25s;z-index:10000}
+.toast.show{opacity:1;transform:translate(-50%,0)}.toast.ok{border-left-color:var(--ok)}.toast.err{border-left-color:var(--no)}
+#tblock{position:fixed;top:0;right:0;bottom:0;left:0;z-index:9998}
+#thl{position:fixed;z-index:9999;border-radius:14px;border:2px solid #7fb0ff;pointer-events:none;box-shadow:0 0 0 9999px rgba(4,8,20,.74),0 0 6px #7fb0ff,0 0 18px #3b82f6,0 0 38px #2563eb,inset 0 0 12px rgba(59,130,246,.55);transition:all .3s;animation:neon 2.4s infinite}
+@keyframes neon{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}
+#ttip{position:fixed;z-index:10001;width:min(320px,calc(100vw - 24px));background:var(--card);color:var(--tx);border:1px solid var(--pr);border-radius:16px;padding:16px;box-shadow:0 0 22px rgba(59,130,246,.45)}
+#ttip h4{margin:0 0 4px;font-size:16px;color:var(--pr)}#ttip p{margin:0 0 12px;font-size:14px}
+@media (prefers-reduced-motion:reduce){#thl{animation:none;transition:none}}
 </style>
 </head>
 <body>
@@ -66,8 +74,10 @@ footer{margin-top:10px}
 <label class="l" for="ap">비밀번호 (8자 이상)</label><input id="ap" type="password" autocomplete="current-password">
 <div class="row"><button class="btn" onclick="auth('login')">로그인</button><button class="btn g" onclick="auth('signup')">회원가입</button></div><p id="aerr" class="sm" style="color:var(--no);margin:8px 0 0"></p></div>
 <div id="app">
+<div style="text-align:right;margin-top:8px"><button class="btn s g" onclick="tour()">✨ 튜토리얼 보기</button></div>
 <nav role="tablist">
   <button role="tab" id="t-reg" aria-selected="true" onclick="tab('reg')">링크 등록</button>
+  <button role="tab" id="t-lib" aria-selected="false" onclick="tab('lib')">저장된 영상</button>
   <button role="tab" id="t-quiz" aria-selected="false" onclick="tab('quiz')">퀴즈</button>
   <button role="tab" id="t-stats" aria-selected="false" onclick="tab('stats')">통계</button>
 </nav>
@@ -84,50 +94,67 @@ footer{margin-top:10px}
   </div>
   <div id="list"></div>
   <div class="card" id="keyCard" hidden><h3>AI API 키 (관리자 전용)</h3>
-<p class="mu sm" style="margin:0 0 8px">둘 중 하나만 있어도 됩니다. Gemini 키는 영상의 화면·음성을 직접 분석하고, Claude 키는 자막이 있는 영상을 자막으로 분석합니다. 둘 다 저장하면 Gemini를 먼저 쓰고 실패하면 Claude로 넘어갑니다. 키는 서버에 암호화되어 저장되며 화면에 다시 표시되지 않습니다.</p>
-<label class="l" for="kg">Gemini API 키 (AIza...)</label><p id="kgs" class="sm mu" style="margin:0 0 4px"></p>
-<input id="kg" type="password" placeholder="AIza..." autocomplete="off"><div class="row"><button class="btn s" onclick="saveKey('gemini')">저장</button><button class="btn s g" onclick="delKey('gemini')">삭제</button></div>
+<p class="mu sm" style="margin:0 0 8px">둘 중 하나만 있어도 됩니다. Gemini 키는 영상의 화면·음성을 직접 분석하고, Claude 키는 자막이 있는 영상을 자막으로 분석합니다. 둘 다 저장하면 Gemini를 먼저 쓰고 실패하면 Claude로 넘어갑니다. 저장할 때 키가 실제로 작동하는지 자동으로 확인하며, 키는 암호화되어 저장되고 화면에 다시 표시되지 않습니다.</p>
+<label class="l" for="kg">Gemini API 키 (AIza…, AQ.… 등 Google이 발급한 키)</label><p id="kgs" class="sm mu" style="margin:0 0 4px"></p>
+<input id="kg" type="password" placeholder="Google AI Studio에서 발급한 키 전체" autocomplete="off"><div class="row"><button class="btn s" onclick="saveKey('gemini')">저장</button><button class="btn s g" onclick="testKey('gemini')">키 테스트</button><button class="btn s g" onclick="delKey('gemini')">삭제</button></div>
 <label class="l" for="kc">Claude API 키 (sk-ant-...)</label><p id="kcs" class="sm mu" style="margin:0 0 4px"></p>
-<input id="kc" type="password" placeholder="sk-ant-..." autocomplete="off"><div class="row"><button class="btn s" onclick="saveKey('claude')">저장</button><button class="btn s g" onclick="delKey('claude')">삭제</button></div>
-<p id="kmsg" class="sm" style="color:var(--no);margin:8px 0 0"></p></div>
-  <details class="card"><summary>현재 작동하는 기능 / 서버 배포 후 작동</summary>
-    <div class="two" style="margin-top:10px">
-      <div class="box"><b>작동</b><ul><li>링크 형식 검사, 목록 관리, 삭제</li><li>영상 화면·음성 기반 AI 요약·키워드·분류</li><li>OX·객관식·단답형 생성과 채점, 오답 복습</li><li>통계 그래프, 새로고침 후 저장</li></ul></div>
-      <div class="box"><b>서버 배포 후 작동</b><ul><li>자막 없이 영상을 AI가 직접 분석 (/api/analyze)</li><li>로그인·계정별 기록 저장 (Neon DB)</li></ul></div>
+<input id="kc" type="password" placeholder="sk-ant-..." autocomplete="off"><div class="row"><button class="btn s" onclick="saveKey('claude')">저장</button><button class="btn s g" onclick="testKey('claude')">키 테스트</button><button class="btn s g" onclick="delKey('claude')">삭제</button></div>
+<p id="kmsg" class="sm" style="margin:8px 0 0"></p></div>
+</section>
+
+<section class="pane" id="p-lib">
+  <div class="card"><h3>저장된 영상</h3>
+    <p class="mu sm" style="margin:0 0 8px" id="libSum"></p>
+    <label class="l" for="lq">검색</label>
+    <input id="lq" type="search" placeholder="제목·주제·키워드" oninput="LF.q=this.value.trim().toLowerCase();renderLib()">
+    <div class="two">
+      <div><label class="l" for="lc">분야</label><select id="lc" onchange="LF.cat=this.value;renderLib()"></select></div>
+      <div><label class="l" for="ls">정렬</label><select id="ls" onchange="LF.sort=this.value;renderLib()"><option value="new">최신 등록순</option><option value="old">오래된 순</option><option value="low">최근 점수 낮은 순</option></select></div>
     </div>
-  </details>
+    <div class="row"><button class="btn s" onclick="Q=null;pre=null;tab('quiz')">저장된 영상으로 퀴즈 풀기</button></div>
+  </div>
+  <div id="libList"></div>
 </section>
 
 <section class="pane" id="p-quiz"><div id="quiz"></div></section>
 
 <section class="pane" id="p-stats">
   <div class="grid" id="kpi"></div>
-  <div class="card"><h3>관심 분야별 영상 분포</h3><div class="two"><div class="cv"><canvas id="c1"></canvas></div><ul id="catList" style="align-self:center"></ul></div></div>
+  <div class="card"><h3>저장된 영상 분야 분포</h3><div class="cv"><canvas id="c1"></canvas></div><ul id="catList"></ul></div>
+  <div class="card"><h3>분야별 정답률</h3><div id="accList"></div></div>
   <div class="card"><h3>퀴즈 점수 변화</h3><div class="cv"><canvas id="c2"></canvas></div></div>
+  <div class="card"><h3>다시 풀어 볼 영상 (정답률 낮은 순)</h3><ul id="weak"></ul></div>
   <div class="card"><h3>최근 학습 기록</h3><ul id="recent"></ul></div>
   <p id="chartMsg" class="mu sm" hidden>차트 라이브러리를 불러오지 못해 그래프를 표시할 수 없습니다.</p>
 </section>
 </div>
-<footer class="mu sm" id="foot">데이터는 이 브라우저(localStorage)에만 저장되며 등록한 영상과 풀이한 퀴즈만 통계에 반영됩니다.</footer>
+<footer class="mu sm" id="foot">데이터는 이 브라우저(localStorage)에만 저장되며 저장된 영상과 풀이한 퀴즈만 통계에 반영됩니다.</footer>
 </div>
 
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
 const KEY="review.v1",$=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let S={videos:[],records:[]},Q=null,pre=null,ch1,ch2;
 try{const r=localStorage.getItem(KEY);if(r)S=JSON.parse(r)}catch(e){}
-let SRV={ok:false,ai:false,db:false},pt,USER=null;
-const save=()=>{if(USER){clearTimeout(pt);pt=setTimeout(push,600)}else{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}};
-async function push(){try{const r=await fetch("/api/data",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(S)});
-  if(r.status===401){USER=null;gate();return}setU(r.ok?"저장됨":"저장 실패")}catch(e){setU("저장 실패")}}
-function setU(m){$("#ubar").innerHTML=USER?esc(USER)+" 님 · "+(m||"")+' <button class="btn s g" onclick="logout()">로그아웃</button>':""}
+let SRV={ok:false,ai:false,db:false},pt,USER=null,busy=false;
+const save=()=>{if(USER){clearTimeout(pt);pt=setTimeout(push,600);return true}try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){return false}};
+async function push(){setU("저장 중…");
+  try{const r=await fetch("/api/data",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(S)});
+    if(r.status===401){USER=null;gate();toast("로그인이 만료되었어요. 다시 로그인해 주세요.","err");return false}
+    if(r.status===413)toast("저장 용량이 가득 찼어요. 오래된 영상을 삭제해 주세요.","err");
+    setU(r.ok?"✓ 저장됨 "+new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"}):"⚠ 저장 실패",r.ok?"ok":"err");return r.ok}
+  catch(e){setU("⚠ 저장 실패","err");return false}}
+async function saveNow(){if(!USER)return save();clearTimeout(pt);return push()}
+function setU(m,k){$("#ubar").innerHTML=USER?(m?'<span style="color:var(--'+(k==="err"?"no":k==="ok"?"ok":"mu")+')">'+esc(m)+"</span> · ":"")+esc(USER)+' 님 <button class="btn s g" onclick="logout()">로그아웃</button>'+(k==="err"?' <button class="btn s" onclick="push()">다시 저장</button>':""):""}
+let tt;function toast(m,k){const t=$("#toast");t.textContent=m;t.className="toast show "+(k||"");clearTimeout(tt);tt=setTimeout(()=>{t.className="toast"},4500)}
 function gate(){const need=SRV.db&&!USER;$("#auth").hidden=!need;$("#app").hidden=need;$("#keyCard").hidden=true;setU("");
-  $("#foot").textContent=USER?"기록은 내 계정(서버 DB)에 저장됩니다.":"데이터는 이 브라우저(localStorage)에만 저장되며 등록한 영상과 풀이한 퀴즈만 통계에 반영됩니다."}
+  $("#foot").textContent=USER?"기록은 내 계정(서버 DB)에 저장됩니다.":"데이터는 이 브라우저(localStorage)에만 저장되며 저장된 영상과 풀이한 퀴즈만 통계에 반영됩니다."}
 async function enter(u){USER=u;Q=null;
   try{const r=await fetch("/api/data"),d=r.ok?await r.json():null;S=d&&d.videos?d:{videos:[],records:[]}}catch(e){S={videos:[],records:[]}}
   S.videos.forEach(v=>{if(v.status==="analyzing"){v.status="failed";v.reason="분석이 중단되었습니다. 삭제 후 다시 등록해 주세요."}});
-  gate();setU("불러옴");tab("reg");keyState()}
+  gate();setU("✓ 기록을 불러왔어요","ok");tab("reg");keyState();maybeTour()}
 async function auth(action){const e=$("#aerr");e.textContent="";
   try{const r=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,username:$("#au").value,password:$("#ap").value})}),j=await r.json();
     if(!r.ok){e.textContent=j.error||"실패했습니다.";return}$("#ap").value="";enter(j.user)}catch(x){e.textContent="서버에 연결할 수 없습니다."}}
@@ -150,86 +177,147 @@ function parseUrl(u){try{const x=new URL(u.trim()),h=x.hostname.replace(/^www\.|
   else if(h==="tiktok.com"||h==="instagram.com"){id=x.pathname.length>2?x.pathname:null;p=h==="tiktok.com"?"TikTok":"Instagram Reels"}
   return id&&id.length>=2?{id,p}:null}catch(e){return null}}
 
+async function analyze(v){
+  v.status="analyzing";v.reason="";save();renderList();
+  try{const res=await AI.analyze({url:v.url});v.title=res.title||"제목 없음";delete res.title;v.quiz=res.quiz;delete res.quiz;v.res=res;v.status="done";
+    const ok=await saveNow();renderList();
+    toast("✓ 분석 완료 · "+(res.engine==="gemini"?"Gemini 영상 분석":"Claude 자막 분석")+(res.fallback?" (Gemini 실패 → Claude가 대신 분석)":"")+(ok?(USER?" · 계정에 저장됨":" · 이 브라우저에 저장됨"):" · ⚠ 저장 실패"),ok?"ok":"err");return true}
+  catch(e){v.status="failed";v.title="분석 실패한 영상";v.reason=e.message||"분석 중 오류가 발생했습니다.";await saveNow();renderList();toast("✗ 분석 실패: "+v.reason,"err");return false}}
+async function keyReady(){if(!SRV.ok&&USER)await keyState();return SRV.ok}
 async function addVideo(){
-  const url=$("#url").value.trim(),m=$("#msg");m.textContent="";
+  if(busy)return;
+  const el=$("#url"),url=el.value.trim(),m=$("#msg");m.textContent="";
   if(!url){m.textContent="영상 링크를 입력해 주세요.";return}
-  const p=parseUrl(url),yt=p&&p.p.startsWith("YouTube");
-  if(p&&S.videos.some(v=>v.key===p.id)){m.textContent="이미 등록된 영상입니다.";return}
-  const v={id:"v"+Date.now(),url,key:p?p.id:null,platform:p?p.p:"알 수 없음",title:"영상 분석 중…",at:Date.now(),status:"analyzing"};
-  S.videos.push(v);
-  if(!p){v.status="failed";v.title="분석할 수 없는 링크";v.reason="지원하지 않는 링크 형식입니다. YouTube(youtu.be, youtube.com, Shorts) 링크를 입력해 주세요."}
-  else if(!yt){v.status="failed";v.title="분석할 수 없는 링크";v.reason="현재는 YouTube 링크만 AI가 분석할 수 있어요 (TikTok·Instagram 미지원)."}
-  save();renderList();$("#url").value="";
-  if(yt){
-    try{const res=await AI.analyze({url});v.title=res.title||"제목 없음";delete res.title;v.quiz=res.quiz;delete res.quiz;v.res=res;v.status="done"}
-    catch(e){v.status="failed";v.title="분석 실패한 영상";v.reason=e.message||"분석 중 오류가 발생했습니다."}
-    save();renderList()}}
+  const p=parseUrl(url);
+  if(!p){m.textContent="지원하지 않는 링크 형식입니다. YouTube(youtu.be, youtube.com, Shorts) 링크를 입력해 주세요.";return}
+  if(!p.p.startsWith("YouTube")){m.textContent="현재는 YouTube 링크만 AI가 분석할 수 있어요 (TikTok·Instagram 미지원).";return}
+  const old=S.videos.find(v=>v.key===p.id);
+  if(old&&old.status==="done"){m.textContent="이미 분석을 마친 영상이에요. 아래 목록에서 확인해 주세요.";return}
+  if(old&&old.status==="analyzing"){m.textContent="이 영상은 지금 분석 중이에요.";return}
+  busy=true;
+  try{
+    if(!await keyReady()){m.textContent="AI API 키가 아직 등록되지 않아 분석할 수 없어요. "+(SRV.db?"관리자가 로그인해 「AI API 키」를 입력해야 해요.":"서버 환경변수를 설정해 주세요.")+" 입력한 링크는 그대로 두었어요.";return}
+    const v=old||{id:"v"+Date.now(),url,key:p.id,platform:p.p,title:"영상 분석 중…",at:Date.now()};
+    if(!old)S.videos.push(v);
+    if(await analyze(v))el.value="";else m.textContent="분석에 실패했어요: "+v.reason+" (링크는 그대로 두었어요. 다시 누르거나 목록의 「다시 분석」을 눌러 보세요.)"
+  }finally{busy=false}}
+async function retry(id){
+  const v=S.videos.find(x=>x.id===id);if(!v||busy)return;busy=true;
+  try{if(!await keyReady()){toast("AI API 키가 아직 등록되지 않았어요. 관리자가 키를 입력해야 해요.","err");return}await analyze(v)}finally{busy=false}}
+
+const ENG=e=>e==="gemini"?"영상 분석 · Gemini":"자막 분석 · Claude";
+function card(v){
+  const st={analyzing:["분석 중","wn"],done:["분석 완료","ok"],failed:["분석 불가","no"]}[v.status],a=v.res;let b="";
+  if(v.status==="failed")b=`<p class="mu sm">${esc(v.reason)}</p>`;
+  if(v.status==="analyzing")b='<p class="mu sm">분석하는 중입니다…</p>';
+  if(a){
+    b=`<p class="sm mu" style="margin:0">주요 주제</p><p style="margin:0 0 6px">${esc(a.topic)}</p><span class="chip">${esc(a.category)}</span>`+(a.engine?`<span class="chip">${ENG(a.engine)}</span>`:"")+
+    (a.fallback?`<span class="chip wn">Gemini 실패 → Claude 대체</span>`:"")+(a.limited?'<span class="chip wn">제한적 분석</span>':"")+
+    (a.fallback?`<p class="mu sm" style="margin:6px 0 0">Gemini 실패 사유: ${esc(a.fallback)}</p>`:"")+
+    (a.summary.length?'<p class="sm mu" style="margin:8px 0 0">핵심 내용 요약 (AI 분석)</p><ol>'+a.summary.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ol>":"")+
+    (a.keywords.length?"<p>"+a.keywords.map(k=>'<span class="chip">#'+esc(k)+"</span>").join("")+"</p>":"")+
+    '<div class="two"><div class="box"><b>분석 가능한 정보</b><ul>'+a.can.map(x=>"<li>"+esc(x)+"</li>").join("")+'</ul></div><div class="box"><b>분석 불가능한 정보</b><ul>'+(a.cannot.length?a.cannot.map(x=>"<li>"+esc(x)+"</li>").join(""):"<li>없음</li>")+"</ul></div></div>"}
+  return `<div class="card"><p class="vt">${esc(v.title)}</p><span class="chip ${st[1]}">${st[0]}</span><span class="chip">${esc(v.platform)}</span>${v.test?'<span class="chip wn">테스트 샘플</span>':""}${b}`+
+    `<div class="row">${v.quiz&&v.quiz.length?`<button class="btn s" onclick="go('${esc(v.id)}')">퀴즈 풀기</button>`:""}${v.status==="failed"?`<button class="btn s" onclick="retry('${esc(v.id)}')">다시 분석</button>`:""}<button class="btn s g" onclick="del('${esc(v.id)}')">삭제</button></div></div>`}
 
 function renderList(){
-  const el=$("#list");
-  if(!S.videos.length){el.innerHTML='<div class="card mu">아직 등록한 영상이 없어요. 링크를 등록하면 여기에 분석 결과가 표시됩니다.</div>';return}
-  el.innerHTML=S.videos.slice().reverse().map(v=>{
-    const st={analyzing:["분석 중","wn"],done:["분석 완료","ok"],failed:["분석 불가","no"]}[v.status],a=v.res;let b="";
-    if(v.status==="failed")b='<p class="mu sm">'+esc(v.reason)+"</p>";
-    if(v.status==="analyzing")b='<p class="mu sm">분석하는 중입니다…</p>';
-    if(a){
-      b='<p class="sm mu" style="margin:0">주요 주제</p><p style="margin:0 0 6px">'+esc(a.topic)+'</p><span class="chip">'+esc(a.category)+"</span>"+(a.engine?'<span class="chip">'+(a.engine==="gemini"?"영상 분석 · Gemini":"자막 분석 · Claude")+"</span>":"")+
-      (a.limited?'<span class="chip wn">제한적 분석</span>':"")+
-      (a.summary.length?'<p class="sm mu" style="margin:8px 0 0">핵심 내용 요약 (AI 분석)</p><ol>'+a.summary.map(s=>"<li>"+esc(s)+"</li>").join("")+"</ol>":"")+
-      (a.keywords.length?"<p>"+a.keywords.map(k=>'<span class="chip">#'+esc(k)+"</span>").join("")+"</p>":"")+
-      '<div class="two"><div class="box"><b>분석 가능한 정보</b><ul>'+a.can.map(x=>"<li>"+esc(x)+"</li>").join("")+'</ul></div><div class="box"><b>분석 불가능한 정보</b><ul>'+(a.cannot.length?a.cannot.map(x=>"<li>"+esc(x)+"</li>").join(""):"<li>없음</li>")+"</ul></div></div>"}
-    return '<div class="card"><p class="vt">'+esc(v.title)+'</p><span class="chip '+st[1]+'">'+st[0]+'</span><span class="chip">'+esc(v.platform)+"</span>"+(v.test?'<span class="chip wn">테스트 샘플</span>':"")+b+
-      '<div class="row">'+(v.quiz&&v.quiz.length?'<button class="btn s" onclick="go(\''+v.id+'\')">퀴즈 풀기</button>':"")+'<button class="btn s g" onclick="del(\''+v.id+'\')">삭제</button></div></div>'}).join("")}
+  const el=$("#list"),all=S.videos.slice().reverse();
+  if(!all.length){el.innerHTML='<div class="card mu">아직 등록한 영상이 없어요. 링크를 등록하면 여기에 분석 결과가 표시되고, 분석이 끝난 영상은 「저장된 영상」 탭에 계속 쌓여요.</div>';return}
+  const done=all.filter(v=>v.status==="done"),show=all.filter(v=>v.status!=="done"||done.indexOf(v)<3);
+  el.innerHTML=show.map(card).join("")+(done.length>3?`<div class="row" style="margin:0 0 14px;align-items:center"><span class="mu sm">최근 3개만 보여 드려요.</span><button class="btn s g" onclick="tab('lib')">저장된 영상 전체 보기 (${done.length})</button></div>`:"")}
 
-function del(id){S.videos=S.videos.filter(v=>v.id!==id);S.records=S.records.filter(r=>r.vid!==id);save();renderList()}
+/* ===== 저장된 영상 (보관함) ===== */
+let LF={q:"",cat:"all",sort:"new"};
+function renderLib(){
+  const vs=S.videos.filter(v=>v.status==="done"&&v.res),el=$("#libList");
+  const cats=[...new Set(vs.map(v=>v.res.category))];
+  if(LF.cat!=="all"&&!cats.includes(LF.cat))LF.cat="all";
+  const sel=$("#lc");sel.innerHTML='<option value="all">전체 분야</option>'+cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("");sel.value=LF.cat;
+  $("#libSum").textContent=`저장된 영상 ${vs.length}개 · 퀴즈 ${vs.reduce((a,v)=>a+(v.quiz?v.quiz.length:0),0)}문항 · 분야 ${cats.length}개`;
+  if(!vs.length){el.innerHTML='<div class="card mu">아직 저장된 영상이 없어요. 「링크 등록」 탭에서 영상을 분석하면 자동으로 여기에 저장돼요.</div>';return}
+  const rs=v=>{const r=S.records.filter(x=>x.vid===v.id),l=r[r.length-1];return{n:r.length,p:l?Math.round(l.score/l.total*100):null}};
+  const list=vs.filter(v=>(LF.cat==="all"||v.res.category===LF.cat)&&(!LF.q||[v.title,v.res.topic,...(v.res.keywords||[])].join(" ").toLowerCase().includes(LF.q)))
+    .sort((a,b)=>LF.sort==="old"?a.at-b.at:LF.sort==="low"?((rs(a).p??101)-(rs(b).p??101)):b.at-a.at);
+  if(!list.length){el.innerHTML='<div class="card mu">조건에 맞는 영상이 없어요.</div>';return}
+  el.innerHTML=list.map(v=>{const a=v.res,r=rs(v),n=v.quiz?v.quiz.length:0;
+    return `<div class="card"><p class="vt"><a href="https://www.youtube.com/watch?v=${encodeURIComponent(v.key)}" target="_blank" rel="noopener noreferrer" style="color:inherit">${esc(v.title)}</a></p>`+
+    `<span class="chip">${esc(a.category)}</span>${a.engine?`<span class="chip">${ENG(a.engine)}</span>`:""}<span class="chip">${n?`퀴즈 ${n}문항`:"퀴즈 없음"}</span><span class="chip">${new Date(v.at).toLocaleDateString("ko-KR")}</span>`+
+    (r.n?`<span class="chip ok">풀이 ${r.n}회 · 최근 ${r.p}%</span>`:(n?'<span class="chip wn">아직 안 풂</span>':""))+
+    `<p class="mu sm" style="margin:6px 0 0">${esc(a.topic)}</p>`+
+    ((a.summary||[]).length||(a.keywords||[]).length?`<details><summary class="sm">요약·키워드 보기</summary><ol>${(a.summary||[]).map(x=>"<li>"+esc(x)+"</li>").join("")}</ol><p>${(a.keywords||[]).map(k=>'<span class="chip">#'+esc(k)+"</span>").join("")}</p></details>`:"")+
+    `<div class="row">${n?`<button class="btn s" onclick="go('${esc(v.id)}')">이 영상 퀴즈 풀기</button>`:""}<button class="btn s g" onclick="del('${esc(v.id)}')">삭제</button></div></div>`}).join("")}
+
+function del(id){const v=S.videos.find(x=>x.id===id);if(!v)return;
+  if(v.status==="done"&&!confirm("이 영상과 이 영상의 퀴즈 풀이 기록을 삭제할까요?"))return;
+  S.videos=S.videos.filter(x=>x.id!==id);S.records=S.records.filter(r=>r.vid!==id);save();renderList();renderLib();toast("삭제했어요.")}
 function go(id){pre=id;Q=null;tab("quiz")}
 
 /* ===== 퀴즈 ===== */
-function startQuiz(id,review){
+const quizzable=()=>S.videos.filter(v=>v.status==="done"&&v.quiz&&v.quiz.length);
+function startQuiz(id){
   const v=S.videos.find(x=>x.id===id);if(!v||!v.quiz||!v.quiz.length)return;
-  const items=review?Q.items.filter((_,i)=>!Q.res[i]):v.quiz;
-  Q={vid:id,title:v.title,items,graded:false,u:[],res:[],review:!!review};renderQuiz()}
+  Q={vid:id,title:v.title,items:v.quiz,graded:false,u:[],res:[],review:false};renderQuiz()}
+function startMix(c,n){
+  const pool=quizzable().filter(v=>c==="all"||v.res.category===c).flatMap(v=>v.quiz.map(q=>({...q,vid:v.id,vt:v.title})));
+  if(!pool.length){toast("해당 분야에 퀴즈가 없어요.","err");return}
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+  Q={mix:true,mc:c,mn:n,vid:null,title:(c==="all"?"저장된 영상 전체":c)+" · 랜덤 퀴즈",items:n?pool.slice(0,n):pool,graded:false,u:[],res:[],review:false};renderQuiz()}
+function reviewQ(){const items=Q.items.filter((_,i)=>!Q.res[i]);Q={...Q,items,graded:false,u:[],res:[],review:true};renderQuiz()}
+function again(){Q.mix?startMix(Q.mc,Q.mn):startQuiz(Q.vid)}
 function grade(){
   Q.u=Q.items.map((q,i)=>{if(q.t==="sa")return($('[name=q'+i+']').value||"").trim();const c=$('[name=q'+i+']:checked');return c?c.value:""});
   Q.res=Q.items.map((q,i)=>okA(q,Q.u[i]));Q.graded=true;
-  if(!Q.review){S.records.push({vid:Q.vid,title:Q.title,score:Q.res.filter(Boolean).length,total:Q.items.length,at:Date.now()});save()}
+  if(!Q.review){
+    const g={};Q.items.forEach((q,i)=>{const id=q.vid||Q.vid,x=g[id]||(g[id]={score:0,total:0});x.total++;if(Q.res[i])x.score++});
+    Object.entries(g).forEach(([vid,x])=>{const v=S.videos.find(y=>y.id===vid);S.records.push({vid,title:v?v.title:Q.title,score:x.score,total:x.total,at:Date.now(),mix:!!Q.mix})});
+    saveNow().then(ok=>toast(ok?(USER?"✓ 점수가 계정에 저장되었어요":"✓ 점수가 이 브라우저에 저장되었어요"):"⚠ 점수 저장에 실패했어요",ok?"ok":"err"))}
   renderQuiz();window.scrollTo({top:0})}
 function qHTML(q,i){
   const g=Q.graded,u=Q.u[i],lab={ox:"OX",mc:"객관식",sa:"단답형"}[q.t];let b;
   if(q.t==="sa")b='<input name="q'+i+'" placeholder="정답 입력" value="'+esc(u||"")+'" '+(g?"disabled":"")+">";
   else b=(q.t==="ox"?["O","X"]:q.opts).map(o=>'<label class="opt '+(g?(o===q.a?"ok":o===u?"no":""):"")+'"><input type="radio" name="q'+i+'" value="'+esc(o)+'" '+(o===u?"checked":"")+" "+(g?"disabled":"")+"> "+esc(o)+"</label>").join("");
-  return '<div class="card"><span class="chip">'+lab+"</span>"+(g?'<span class="chip '+(Q.res[i]?"ok":"no")+'">'+(Q.res[i]?"정답":"오답")+"</span>":"")+
+  return '<div class="card"><span class="chip">'+lab+"</span>"+(q.vt?'<span class="chip">'+esc(q.vt)+"</span>":"")+(g?'<span class="chip '+(Q.res[i]?"ok":"no")+'">'+(Q.res[i]?"정답":"오답")+"</span>":"")+
     "<p><b>"+(i+1)+".</b> "+(q.t==="ox"?"다음 문장이 영상 내용과 맞으면 O, 틀리면 X:<br>":"")+esc(q.q)+"</p>"+b+(g?'<p class="mu sm">정답: '+esc(q.a)+"<br>"+esc(q.why)+"</p>":"")+"</div>"}
 function renderQuiz(){
   const el=$("#quiz");
   if(!Q){
-    const vs=S.videos.filter(v=>v.status==="done"&&v.quiz&&v.quiz.length);
-    el.innerHTML=vs.length?'<div class="card"><h3>퀴즈를 풀 영상 선택</h3><select id="qsel" aria-label="영상 선택">'+vs.map(v=>'<option value="'+v.id+'" '+(v.id===pre?"selected":"")+">"+esc(v.title)+" ("+v.quiz.length+"문항)</option>").join("")+'</select><p class="mu sm">문제는 영상 자막 문장에서 규칙 기반으로 만들어집니다 (데모).</p><div class="row"><button class="btn" onclick="startQuiz($(\'#qsel\').value)">퀴즈 시작</button></div></div>':
-    '<div class="card mu">퀴즈를 풀 수 있는 영상이 없어요. 링크 등록 탭에서 자막이나 대본을 함께 넣어 분석하면 퀴즈가 만들어집니다.</div>';return}
+    const vs=quizzable();
+    if(!vs.length){el.innerHTML='<div class="card mu">퀴즈를 풀 수 있는 영상이 없어요. 「링크 등록」 탭에서 영상을 분석하면 퀴즈가 만들어지고 「저장된 영상」에 쌓여요.</div>';return}
+    const cats=[...new Set(vs.map(v=>v.res.category))],total=vs.reduce((a,v)=>a+v.quiz.length,0);
+    el.innerHTML=`<div class="card"><h3>영상 하나 골라 풀기</h3><select id="qsel" aria-label="영상 선택">${vs.slice().reverse().map(v=>`<option value="${esc(v.id)}"${v.id===pre?" selected":""}>${esc(v.title)} (${v.quiz.length}문항)</option>`).join("")}</select><p class="mu sm">문제는 AI가 영상 내용을 분석해 만들었어요. 해설의 시점(mm:ss)으로 영상에서 직접 확인할 수 있어요.</p><div class="row"><button class="btn" onclick="startQuiz($('#qsel').value)">퀴즈 시작</button></div></div>`+
+    `<div class="card"><h3>저장된 영상에서 랜덤 출제</h3><p class="mu sm" style="margin:0 0 6px">저장된 ${vs.length}개 영상, 총 ${total}문항을 섞어서 냅니다.</p><label class="l" for="mcat">분야</label><select id="mcat"><option value="all">전체</option>${cats.map(c=>`<option>${esc(c)}</option>`).join("")}</select><label class="l" for="mn">문항 수</label><select id="mn"><option value="5">5문항</option><option value="10" selected>10문항</option><option value="20">20문항</option><option value="0">전체</option></select><div class="row"><button class="btn" onclick="startMix($('#mcat').value,+$('#mn').value)">랜덤 퀴즈 시작</button></div></div>`;return}
   const sc=Q.res.filter(Boolean).length;
   el.innerHTML='<div class="card"><p class="vt">'+esc(Q.title)+(Q.review?" · 오답 복습":"")+"</p>"+(Q.graded?'<span class="score">'+sc+" / "+Q.items.length+'</span> <span class="mu">점 (정답률 '+Math.round(sc/Q.items.length*100)+"%)</span>"+(Q.review?'<p class="mu sm">복습 결과는 통계에 반영되지 않습니다.</p>':""):'<p class="mu sm" style="margin:0">모든 문제에 답한 뒤 제출하세요.</p>')+"</div>"+
     Q.items.map(qHTML).join("")+
-    '<div class="row">'+(Q.graded?(sc<Q.items.length?'<button class="btn" onclick="startQuiz(Q.vid,true)">틀린 문제 복습</button>':"")+'<button class="btn g" onclick="startQuiz(Q.vid)">처음부터 다시</button><button class="btn g" onclick="Q=null;renderQuiz()">영상 선택으로</button>':'<button class="btn" onclick="grade()">정답 제출</button>')+"</div>"}
+    '<div class="row">'+(Q.graded?(sc<Q.items.length?'<button class="btn" onclick="reviewQ()">틀린 문제 복습</button>':"")+'<button class="btn g" onclick="again()">'+(Q.mix?"다시 섞어서 풀기":"처음부터 다시")+'</button><button class="btn g" onclick="Q=null;renderQuiz()">영상 선택으로</button>':'<button class="btn" onclick="grade()">정답 제출</button>')+"</div>"}
 
-/* ===== 통계 ===== */
+/* ===== 통계 (저장된 영상 전체 기준) ===== */
 const PAL=["#2563eb","#60a5fa","#1e3a8a","#38bdf8","#818cf8","#0ea5e9","#93c5fd","#64748b"];
 function renderStats(){
-  const vs=S.videos.filter(v=>v.status==="done"),rc=S.records,cnt={};
-  vs.forEach(v=>{cnt[v.res.category]=(cnt[v.res.category]||0)+1});
+  const vs=S.videos.filter(v=>v.status==="done"&&v.res),rc=S.records.filter(r=>S.videos.some(v=>v.id===r.vid));
+  const cat=id=>{const v=vs.find(x=>x.id===id);return v?v.res.category:"기타"};
+  const cnt={};vs.forEach(v=>{cnt[v.res.category]=(cnt[v.res.category]||0)+1});
   const names=Object.keys(cnt),tot=vs.length,learned=new Set(rc.map(r=>r.vid)).size;
   const ts=rc.reduce((a,r)=>a+r.score,0),tt=rc.reduce((a,r)=>a+r.total,0);
-  $("#kpi").innerHTML=[["등록한 영상",vs.length+"개"],["학습한 영상",learned+"개"],["평균 정답률",tt?Math.round(ts/tt*100)+"%":"-"],["푼 퀴즈",rc.length+"회"]].map(k=>'<div class="kpi"><span class="mu sm">'+k[0]+"</span><b>"+k[1]+"</b></div>").join("");
-  $("#catList").innerHTML=names.length?names.map(n=>"<li>"+esc(n)+" – "+cnt[n]+"개 ("+Math.round(cnt[n]/tot*100)+"%)</li>").join(""):'<li class="mu">분석 완료된 영상이 없습니다.</li>';
-  $("#recent").innerHTML=rc.length?rc.slice(-8).reverse().map(r=>"<li>"+new Date(r.at).toLocaleDateString("ko-KR")+" · "+esc(r.title)+" – "+r.score+"/"+r.total+"</li>").join(""):'<li class="mu">아직 푼 퀴즈가 없습니다.</li>';
-  if(typeof Chart==="undefined"){$("#chartMsg").hidden=false;return}
+  $("#kpi").innerHTML=[["저장된 영상",tot+"개"],["학습한 영상",learned+"개"],["평균 정답률",tt?Math.round(ts/tt*100)+"%":"-"],["푼 퀴즈",rc.length+"회"],["푼 문항",tt+"개"]].map(k=>'<div class="kpi"><span class="mu sm">'+k[0]+"</span><b>"+k[1]+"</b></div>").join("");
+  $("#catList").innerHTML=names.length?names.map(n=>"<li>"+esc(n)+" – "+cnt[n]+"개 ("+Math.round(cnt[n]/tot*100)+"%)</li>").join(""):'<li class="mu">저장된 영상이 없습니다.</li>';
+  const ac={};rc.forEach(r=>{const c=cat(r.vid),x=ac[c]||(ac[c]={s:0,t:0});x.s+=r.score;x.t+=r.total});
+  const an=Object.keys(ac);
+  $("#accList").innerHTML=an.length?an.map(c=>{const p=Math.round(ac[c].s/ac[c].t*100);return `<div style="margin:8px 0"><div class="sm" style="display:flex;justify-content:space-between"><span>${esc(c)}</span><span>${p}% (${ac[c].s}/${ac[c].t})</span></div><div style="background:var(--pr2);border-radius:99px;height:8px"><div style="width:${p}%;height:8px;border-radius:99px;background:var(--pr)"></div></div></div>`}).join(""):'<p class="mu sm">아직 푼 퀴즈가 없습니다.</p>';
+  const pv={};rc.forEach(r=>{const x=pv[r.vid]||(pv[r.vid]={s:0,t:0,n:0});x.s+=r.score;x.t+=r.total;x.n++});
+  const wk=Object.entries(pv).map(([id,x])=>({v:vs.find(y=>y.id===id),p:Math.round(x.s/x.t*100),n:x.n})).filter(x=>x.v).sort((a,b)=>a.p-b.p).slice(0,5);
+  const unsolved=vs.filter(v=>v.quiz&&v.quiz.length&&!pv[v.id]).length;
+  $("#weak").innerHTML=(wk.length?wk.map(x=>`<li>${esc(x.v.title)} – 정답률 ${x.p}% (${x.n}회) <button class="btn s g" onclick="go('${esc(x.v.id)}')">다시 풀기</button></li>`).join(""):'<li class="mu">아직 푼 퀴즈가 없습니다.</li>')+(unsolved?`<li class="mu">아직 한 번도 안 푼 영상이 ${unsolved}개 있어요.</li>`:"");
+  $("#recent").innerHTML=rc.length?rc.slice(-8).reverse().map(r=>"<li>"+new Date(r.at).toLocaleDateString("ko-KR")+" · "+esc(r.title)+" – "+r.score+"/"+r.total+(r.mix?" (랜덤 퀴즈)":"")+"</li>").join(""):'<li class="mu">아직 푼 퀴즈가 없습니다.</li>';
+  const noChart=typeof Chart==="undefined";$("#chartMsg").hidden=!noChart;if(noChart)return;
   const cs=getComputedStyle(document.body);Chart.defaults.color=cs.color;Chart.defaults.font.family=cs.fontFamily;
   if(ch1)ch1.destroy();if(ch2)ch2.destroy();
   ch1=new Chart($("#c1"),{type:"doughnut",data:{labels:names,datasets:[{data:names.map(n=>cnt[n]),backgroundColor:PAL,borderWidth:0}]},options:{maintainAspectRatio:false,plugins:{legend:{position:"bottom"}}}});
   ch2=new Chart($("#c2"),{type:"line",data:{labels:rc.map((_,i)=>(i+1)+"회"),datasets:[{label:"정답률(%)",data:rc.map(r=>Math.round(r.score/r.total*100)),borderColor:PAL[0],backgroundColor:PAL[1],tension:.3}]},options:{maintainAspectRatio:false,scales:{y:{min:0,max:100}}}})}
 
 function tab(n){
-  ["reg","quiz","stats"].forEach(k=>{$("#p-"+k).classList.toggle("on",k===n);$("#t-"+k).setAttribute("aria-selected",k===n)});
-  if(n==="quiz")renderQuiz();if(n==="stats")renderStats();if(n==="reg")renderList()}
+  ["reg","lib","quiz","stats"].forEach(k=>{$("#p-"+k).classList.toggle("on",k===n);$("#t-"+k).setAttribute("aria-selected",k===n)});
+  if(n==="quiz")renderQuiz();if(n==="stats")renderStats();if(n==="reg")renderList();if(n==="lib")renderLib()}
 S.videos.forEach(v=>{if(v.status==="analyzing"){v.status="failed";v.reason="분석이 중단되었습니다. 삭제 후 다시 등록해 주세요."}});
 renderList();
 function mode(){const m=$("#mode");
@@ -238,12 +326,49 @@ function mode(){const m=$("#mode");
 async function keyState(){const j=await fetch("/api/key").then(r=>r.json()).catch(()=>({}));
   SRV.ok=!!j.set;$("#keyCard").hidden=!j.admin;mode();
   [["g","gemini"],["c","claude"]].forEach(([k,n])=>{const x=j[n]||{};$("#k"+k+"s").textContent=x.set?"저장됨: "+(x.hint||"서버 환경변수"):"저장된 키 없음"})}
-async function saveKey(p){const el=$(p==="gemini"?"#kg":"#kc"),k=el.value.trim();if(!k)return;$("#kmsg").textContent="";
-  const r=await fetch("/api/key",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({provider:p,key:k})}).catch(()=>null);
-  if(r&&r.ok){el.value="";keyState()}else{const j=r?await r.json().catch(()=>({})):{};$("#kmsg").textContent=j.error||"저장 실패"}}
-async function delKey(p){await fetch("/api/key?provider="+p,{method:"DELETE"}).catch(()=>{});keyState()}
+function kmsg(t,ok){const e=$("#kmsg");e.textContent=t;e.style.color=ok?"var(--ok)":"var(--no)"}
+async function saveKey(p){const el=$(p==="gemini"?"#kg":"#kc"),k=el.value.trim(),nm=p==="gemini"?"Gemini":"Claude";if(!k)return;kmsg("키를 확인하는 중…",true);
+  const r=await fetch("/api/key",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({provider:p,key:k})}).catch(()=>null),j=r?await r.json().catch(()=>({})):{};
+  if(r&&r.ok){el.value="";const m=j.verified?"✓ "+nm+" 키가 저장되었고 정상 작동을 확인했어요.":"⚠ "+nm+" 키는 저장했지만 지금은 작동 여부를 확인하지 못했어요. 「키 테스트」로 다시 확인해 보세요.";kmsg(m,!!j.verified);toast(m,j.verified?"ok":"err");keyState()}
+  else{const m="✗ "+(j.error||"저장하지 못했어요. 네트워크를 확인해 주세요.");kmsg(m,false);toast(m,"err")}}
+async function testKey(p){const nm=p==="gemini"?"Gemini":"Claude";kmsg(nm+" 키를 테스트하는 중…",true);
+  const r=await fetch("/api/key",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({provider:p})}).catch(()=>null),j=r?await r.json().catch(()=>({})):{},ok=!!(r&&r.ok&&j.valid==="ok");
+  const m=!r||!r.ok?"✗ 테스트하지 못했어요. "+(j.error||""):ok?"✓ "+nm+" 키가 정상 작동해요.":j.valid==="invalid"?"✗ "+nm+" 키가 올바르지 않거나 권한이 없어요."+(j.detail?" (서비스 응답: "+j.detail+")":"")+" 다시 입력해 주세요.":j.valid==="none"?"저장된 "+nm+" 키가 없어요.":"⚠ "+nm+" 키를 지금은 확인하지 못했어요. 잠시 후 다시 시도하세요.";
+  kmsg(m,ok);toast(m,ok?"ok":"err")}
+async function delKey(p){await fetch("/api/key?provider="+p,{method:"DELETE"}).catch(()=>{});kmsg("",true);toast("키를 삭제했어요.");keyState()}
+/* ===== 네온 튜토리얼 ===== */
+const STEPS=[
+ [".logo","Re:View에 오신 걸 환영해요","링크 한 번이면 AI가 영상을 분석하고 퀴즈까지 만들어 줘요."],
+ ["#mode","AI 연결 상태","AI가 분석할 준비가 됐는지 여기서 확인해요. 키가 없으면 무엇을 해야 하는지 안내가 나와요."],
+ ["#keyCard","AI API 키 (관리자)","Gemini나 Claude 키를 저장하면 실제로 작동하는지 바로 검사해서 알려 줘요. 「키 테스트」로 언제든 다시 확인할 수 있어요."],
+ ["#p-reg .card","영상 링크 등록","YouTube 영상이나 Shorts 링크를 붙여 넣고 「영상 분석하기」를 누르세요. 실패해도 링크는 지워지지 않아요."],
+ ["#list .card","분석 결과","주제, 분야, 요약, 키워드가 카드로 나와요. 분석이 끝나면 화면 아래 알림에 어떤 AI로 분석했는지와 저장 여부가 표시돼요."],
+ ["#t-lib","저장된 영상","분석을 마친 영상은 모두 여기에 쌓여요. 분야별로 걸러 보고, 검색하고, 요약을 다시 보거나 그 영상의 퀴즈를 바로 풀 수 있어요."],
+ ["#t-quiz","퀴즈","영상 하나를 골라 풀거나, 저장된 영상 전체·분야별로 랜덤 퀴즈를 풀 수 있어요. 틀린 문제는 복습할 수 있어요."],
+ ["#t-stats","통계","저장된 영상 전체를 기준으로 분야 분포, 분야별 정답률, 점수 변화, 다시 풀어 볼 영상을 보여 줘요."],
+ ["#ubar","저장 상태","내 기록이 계정에 저장되었는지 여기서 바로 확인할 수 있어요."]];
+let TI=0,TL=[];
+function tour(){tab("reg");
+  TL=STEPS.filter(s=>{const e=$(s[0]);return e&&e.offsetParent!==null&&e.getBoundingClientRect().height>8});TI=0;if(!TL.length)return;
+  if(!$("#thl")){document.body.insertAdjacentHTML("beforeend",'<div id="tblock"></div><div id="thl"></div><div id="ttip" role="dialog" aria-label="튜토리얼"></div>');
+    addEventListener("resize",tpos);addEventListener("scroll",tpos,true);addEventListener("keydown",tkey)}
+  tshow()}
+function tshow(){const s=TL[TI];$(s[0]).scrollIntoView({block:"center",behavior:"smooth"});
+  $("#ttip").innerHTML="<h4>"+s[1]+"</h4><p>"+s[2]+'</p><div style="display:flex;justify-content:space-between;align-items:center"><span class="mu sm">'+(TI+1)+" / "+TL.length+'</span><span style="display:flex;gap:6px">'+
+    (TI?'<button class="btn s g" onclick="tgo(-1)">이전</button>':'<button class="btn s g" onclick="tend()">건너뛰기</button>')+'<button class="btn s" id="tnext" onclick="tgo(1)">'+(TI===TL.length-1?"완료":"다음")+"</button></span></div>";
+  setTimeout(()=>{tpos();const b=$("#tnext");if(b)b.focus({preventScroll:true})},350)}
+function tpos(){if(!$("#thl")||!TL.length)return;const e=$(TL[TI][0]);if(!e)return;
+  const r=e.getBoundingClientRect(),h=$("#thl"),t=$("#ttip"),pd=6,th=t.offsetHeight;
+  Object.assign(h.style,{left:(r.left-pd)+"px",top:(r.top-pd)+"px",width:(r.width+pd*2)+"px",height:(r.height+pd*2)+"px"});
+  let top=r.bottom+pd+12+th<innerHeight?r.bottom+pd+12:Math.max(12,r.top-pd-12-th);top=Math.min(top,innerHeight-th-12);
+  t.style.top=top+"px";t.style.left=Math.min(Math.max(12,r.left),innerWidth-t.offsetWidth-12)+"px"}
+function tgo(d){TI+=d;if(TI>=TL.length)tend();else tshow()}
+function tend(){["#tblock","#thl","#ttip"].forEach(i=>{const e=$(i);if(e)e.remove()});TL=[];try{localStorage.setItem("review.tour","1")}catch(e){}}
+function tkey(e){if(!$("#thl"))return;if(e.key==="Escape")tend();else if(e.key==="ArrowRight")tgo(1);else if(e.key==="ArrowLeft"&&TI)tgo(-1)}
+function maybeTour(){let d=null;try{d=localStorage.getItem("review.tour")}catch(e){}if(!d)setTimeout(tour,700)}
+
 (async()=>{try{const r=await fetch("/api/health");if(!r.ok)return;const h=await r.json();SRV={ok:!!h.ai,ai:!!h.ai,db:!!h.db};mode();
-  if(h.db){const a=await fetch("/api/auth").then(x=>x.json()).catch(()=>({}));if(a.user)await enter(a.user);else gate()}}catch(e){}})();
+  if(h.db){const a=await fetch("/api/auth").then(x=>x.json()).catch(()=>({}));if(a.user)await enter(a.user);else gate()}else maybeTour()}catch(e){}})();
 </script>
 </body>
 </html>

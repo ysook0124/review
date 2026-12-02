@@ -8,8 +8,10 @@ export default async (req) => {
     const q = await db();
     if (req.method === "PUT") {
       const d = await req.json().catch(() => null), s = JSON.stringify(d || {});
-      if (!d || !Array.isArray(d.videos) || !Array.isArray(d.records) || s.length > 900000)
+      if (!d || !Array.isArray(d.videos) || !Array.isArray(d.records))
         return json({ error: "잘못된 데이터입니다." }, 400);
+      if (s.length > 900000)
+        return json({ error: "저장 용량을 초과했습니다. 오래된 영상을 삭제해 주세요." }, 413);
       await q`INSERT INTO user_data(user_id,data) VALUES(${id},${s}::jsonb)
               ON CONFLICT(user_id) DO UPDATE SET data=EXCLUDED.data, updated_at=now()`;
       return json({ ok: true });
